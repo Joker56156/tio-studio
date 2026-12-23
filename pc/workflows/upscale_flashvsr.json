@@ -1,0 +1,5 @@
+{
+ "1": {"class_type": "VHS_LoadVideo", "inputs": {"video": "{{video}}", "force_rate": 0, "custom_width": 0, "custom_height": 0, "frame_load_cap": 0, "skip_first_frames": 0, "select_every_nth": 1, "format": "AnimateDiff"}},
+ "2": {"class_type": "FlashVSRNode", "inputs": {"frames": ["1", 0], "model": "FlashVSR-v1.1", "mode": "{{mode}}", "scale": {{scale}}, "tiled_vae": true, "tiled_dit": {{tiled}}, "unload_dit": false, "seed": 0}},
+ "3": {"class_type": "VHS_VideoCombine", "inputs": {"images": ["2", 0], "frame_rate": {{fps}}, "loop_count": 0, "filename_prefix": "{{prefix}}", "format": "video/h264-mp4", "pix_fmt": "yuv420p", "crf": 16, "save_metadata": false, "trim_to_audio": false, "pingpong": false, "save_output": true}}
+}

@@ -1,0 +1,5 @@
+mcp>=1.9
+rapidocr
+onnxruntime
+pillow>=10
+numpy

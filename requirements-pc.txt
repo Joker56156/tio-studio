@@ -1,0 +1,13 @@
+numpy
+opencv-python
+pillow>=10
+scipy
+imageio-ffmpeg
+huggingface_hub
+onnxruntime
+pedalboard
+librosa
+pyloudnorm
+soundfile
+matchering
+audio-separator[gpu]

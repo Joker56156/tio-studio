@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Web visualizer</title>
+<style>
+html,body{margin:0;height:100%;background:#07080c;color:#e9edf5;font:16px/1.4 system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+#bar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:#07080cd9;transition:opacity .4s}
+.idle #bar{opacity:0}
+button,label.b,select{background:#1b2030;color:inherit;border:1px solid #3a4360;border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer}
+label.b:focus-within,button:focus-visible,select:focus-visible{outline:2px solid #7fd4ff;outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+audio{flex:1 1 220px;height:40px;min-width:0} #msg{flex-basis:100%;font-size:14px;color:#aeb8cc}
+</style></head><body>
+<canvas id="c" aria-label="Music visualizer"></canvas>
+<div id="bar">
+<label class="b">Choose a song<input type="file" id="f" accept="audio/*"></label>
+<button id="m">Use microphone</button>
+<select id="s" aria-label="Scene"><option value="0">Ring</option><option value="1">Bars</option><option value="2">Tunnel</option></select>
+<button id="x">Full screen</button>
+<audio id="a" controls></audio>
+<div id="msg">Your song stays on this device. Lights move with the music.</div>
+</div>
+<script>
+const $=i=>document.getElementById(i),c=$('c'),g=c.getContext('2d'),a=$('a');
+let ac,an,F,src,mic,url,hue=200,low=0,mid=0,high=0,W,H,D,rings=[],last=0,quiet;
+function size(){D=Math.min(devicePixelRatio||1,2);W=c.width=innerWidth*D;H=c.height=innerHeight*D}
+size();addEventListener('resize',size);
+function start(){if(!ac){ac=new(window.AudioContext||webkitAudioContext)();an=ac.createAnalyser();an.fftSize=2048;an.smoothingTimeConstant=.78;F=new Uint8Array(an.frequencyBinCount)}ac.resume()}
+function stopMic(){if(mic){mic.node.disconnect();mic.stream.getTracks().forEach(t=>t.stop());mic=null;$('m').textContent='Use microphone'}}
+$('f').onchange=e=>{const f=e.target.files[0];if(!f)return;if(url)URL.revokeObjectURL(url);a.src=url=URL.createObjectURL(f);$('msg').textContent=f.name;a.play().catch(()=>{})};
+a.onplay=()=>{start();stopMic();if(!src){src=ac.createMediaElementSource(a);src.connect(an);src.connect(ac.destination)}};
+$('m').onclick=async()=>{start();if(mic)return stopMic();try{const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});a.pause();const node=ac.createMediaStreamSource(stream);node.connect(an);mic={stream,node};$('m').textContent='Stop microphone'}catch{$('msg').textContent='The microphone is not available. Allow it in your browser, or choose a song.'}};
+$('x').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();
+function wake(){document.body.classList.remove('idle');clearTimeout(quiet);quiet=setTimeout(()=>{if(mic||!a.paused)document.body.classList.add('idle')},3000)}
+['pointermove','pointerdown','keydown'].forEach(e=>addEventListener(e,wake));
+const band=(lo,hi)=>{if(!F)return 0;const k=ac.sampleRate/an.fftSize,i=Math.max(1,lo/k|0),j=Math.min(F.length,hi/k|0);let s=0;for(let n=i;n<j;n++)s+=F[n];return s/(j-i)/255},
+ease=(o,n,up,dn)=>o+(n-o)*(n>o?up:dn);
+// Values are eased and there is no full-screen strobe, so brightness never jumps from one frame to the next.
+function draw(t){requestAnimationFrame(draw);const dt=Math.min(.05,(t-last)/1e3);last=t;if(an)an.getByteFrequencyData(F);
+low=ease(low,band(30,140),.45,.10);mid=ease(mid,band(300,2500),.3,.08);high=ease(high,band(4000,12000),.4,.12);hue=(hue+dt*(6+mid*40))%360;
+g.globalCompositeOperation='source-over';g.fillStyle='rgba(7,8,12,.24)';g.fillRect(0,0,W,H);g.globalCompositeOperation='lighter';
+const x=W/2,y=H/2,R=Math.min(W,H),N=96,sc=+$('s').value;g.lineCap='round';
+if(sc<2)for(let i=0;i<N;i++){const lo=40*Math.pow(200,i/N),v=band(lo,lo*1.07+24),h=(hue+i*1.4)%360;g.strokeStyle=`hsl(${h} 90% ${45+v*25}%)`;
+ if(sc==0)for(const s of[1,-1]){const q=Math.PI/2+s*Math.PI*(i+.5)/N,r=R*(.2+low*.06),l=R*(.01+v*.24);g.lineWidth=R*.006;g.beginPath();g.moveTo(x+Math.cos(q)*r,y+Math.sin(q)*r);g.lineTo(x+Math.cos(q)*(r+l),y+Math.sin(q)*(r+l));g.stroke()}
+ else{const w=W/N,l=H*(.01+v*.38);g.lineWidth=w*.6;g.beginPath();g.moveTo(w*(i+.5),y-l);g.lineTo(w*(i+.5),y+l);g.stroke()}}
+else{if(!rings.length||rings[rings.length-1].z<.92)rings.push({z:1,h:hue,s:rings.length?-rings[rings.length-1].s:1});
+ for(const r of rings){r.z-=dt*(.12+low*.5);const k=R*.12/Math.max(r.z,.02);g.strokeStyle=`hsl(${r.h} 90% 60% / ${Math.min(1,(1-r.z)*2)*(.35+mid*.6)})`;g.lineWidth=Math.max(1,k*.03);g.beginPath();for(let i=0;i<=6;i++){const q=i*Math.PI/3+r.s*t/6e3+r.z*2;g.lineTo(x+Math.cos(q)*k,y+Math.sin(q)*k)}g.stroke()}rings=rings.filter(r=>r.z>.04)}
+const rr=R*(.05+low*.1),gr=g.createRadialGradient(x,y,0,x,y,rr*2);gr.addColorStop(0,`hsl(${hue} 90% 75% / ${.25+low*.35})`);gr.addColorStop(1,'transparent');g.fillStyle=gr;g.fillRect(x-rr*2,y-rr*2,rr*4,rr*4);
+if(high>.02){g.fillStyle=`hsl(${hue+60} 90% 80% / ${Math.min(.8,high*1.5)})`;for(let i=0;i<high*40;i++)g.fillRect(Math.random()*W,Math.random()*H,2*D,2*D)}}
+requestAnimationFrame(draw);
+</script></body></html>

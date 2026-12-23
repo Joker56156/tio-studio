@@ -1,0 +1,25 @@
+{
+  "song": "song.wav",
+  "bpm": 120,
+  "first_beat": 0.0,
+  "length": 16.0,
+  "size": [1080, 1920],
+  "out": "film_v1.mp4",
+  "shots": [
+    {"id": "01_door", "reference": "character.png", "seed": 1,
+     "still_prompt": "The same person stands in front of a tall wooden door in a rainy street at night, both feet on the ground, facing the door. Real materials, film lighting, blank signs.",
+     "still": "stills/01_door_1.png",
+     "motion": "Live-action film. The person pushes the door open with one shoulder and warm light floods out, rain bouncing off their coat, coat swinging with the push. Handheld camera moves in."},
+    {"id": "02_hall", "reference": "character.png", "seed": 2,
+     "still_prompt": "The same person walks down a long hall of old lamps, seen from the front, mid-step, one foot ahead of the other. Real materials, film lighting.",
+     "still": "stills/02_hall_1.png",
+     "motion": "Live-action film. The person strides toward the camera, arms swinging, lamps switching on one after another behind them. The camera moves backward at walking speed."}
+  ],
+  "cut": [
+    {"shot": "01_door", "to_bar": 2},
+    {"shot": "02_hall", "to_bar": 4, "start": 0.5},
+    {"shot": "01_door", "to_bar": 5, "start": 3.5},
+    {"shot": "02_hall", "to_bar": 8, "speed": 0.75}
+  ],
+  "titles": [{"text": "YOUR TITLE", "from": 0.5, "to": 3.5, "size": 130, "y": 0.3}]
+}
